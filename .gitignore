@@ -1,0 +1,44 @@
+# Secrets (use SOPS)
+*.secret.yaml
+secrets/sops/*.yaml
+!secrets/sops/.gitkeep
+
+# Local overrides
+*.local.yaml
+*.override.yaml
+environments/*/local-*.yaml
+
+# Kubeconfig
+kubeconfig
+*.kubeconfig
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform.lock.hcl
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Temp
+tmp/
+*.tmp
+
+# Sensitive
+*.pem
+*.key
+*.crt
+*.p12

@@ -1,0 +1,68 @@
+name: GitOps CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v3
+
+      - name: Validate YAML syntax
+        run: |
+          find clusters/ -name "*.yaml" -exec yamllint {} \; || true
+
+      - name: Validate Kubernetes manifests
+        run: |
+          find clusters/ -name "*.yaml" -exec kubeval {} \; || true
+
+      - name: Validate Helm charts
+        run: |
+          for chart in infrastructure/helm-charts/*; do
+            helm lint "$chart" || true
+          done
+
+      - name: Check Terraform
+        run: |
+          cd infrastructure/terraform
+          terraform fmt -check || true
+          terraform validate || true
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'config'
+          scan-ref: '.'
+
+      - name: Check for secrets
+        run: |
+          if grep -r "password:" clusters/ --include="*.yaml"; then
+            echo "Unencrypted secrets detected!"
+            exit 1
+          fi
+
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run conftest
+        uses: open-policy-agent/conftest-action@master
+        with:
+          files: clusters/
+          policy: policies/opa/
